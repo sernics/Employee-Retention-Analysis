@@ -1,0 +1,187 @@
+---
+title: "Ejercicio de feedback - Feature engineering y clasificaciones"
+author: "Nombre y apellidos del estudiante"
+date: today
+date-format: long
+execute:
+  echo: true
+  warning: false
+  error: false
+  eval: true
+  include: true
+format:
+  html:
+    self-contained: true
+    theme: default
+    lang: es-ES
+---
+
+# Caso práctico sobre *people analytics*
+
+Para la realización de la tarea utilizaremos el conjunto de datos `attrition`. Estos datos se pueden cargar directamente desde el paquete `modeldata` de R.
+
+Descripción de la base de datos: abandono de empresa por parte de empleados, originalmente proporcionada por IBM Watson Analytics Lab (`help("attrition", package = "modeldata")`).
+
+-   objetivo: utilizar las características del empleado/a para predecir si abandonará la compañía (*attrition*).
+-   tipo de problema: clasificación binomial supervisada
+-   variable respuesta: Attrition (i.e., "Yes", "No")
+-   features: 30 variables
+-   número de observaciones: 1470
+-   acceso: disponible en el paquete `modeldata`.
+
+# Feature engineering (4 puntos)
+
+## Ejercicio 1
+
+Carga la base de datos en R con el comando `data(attrition, package = "modeldata")`. Recuerda asimismo cargar los paquetes que vayas a utilizar para la resolución de los problemas: `tidyverse`, `tidymodels`, `modeldata`, `skimr` y `themis`.
+
+```{r}
+#| label: datos y paquetes
+
+# Cargar librerías necesarias
+
+# Carga de datos
+
+```
+
+Lleva a cabo un análisis exploratorio de los datos utilizando alguno de los paquetes de R especializados en este tipo de análisis, como por ejemplo `skimr`.
+
+```{r}
+#| label: EDA
+
+# análisis exploratorio de los datos
+
+```
+
+## Ejercicio 2
+
+Establece una semilla fija con la función `set.seed(123456)`.
+
+La variable `Attrition` es un factor con niveles `No` y `Yes`. En este caso, el evento de interés es el abandono del empleado, es decir, el nivel `Yes`. Sin embargo, R por defecto toma como referencia el primer nivel por orden alfabético, que en este caso es `No`. Por lo tanto, asegúrate de que el nivel `Yes` (el evento de interés) es el primer nivel del factor.
+
+Divide la base de datos en conjuntos de training (70%) y test (30%), utilizando el factor `Attrition (No/Yes)` como variable de estratificación.
+
+Comprueba que la prevalencia (%) de abandono (`Attrition = Yes`) es prácticamente la misma en los tres conjuntos (original, entrenamiento y test).
+
+```{r}
+#| label: split
+
+# división de los datos
+
+# comprobación de prevalencias
+
+```
+
+## Ejercicio 3
+
+Construye un objeto `recipe` de `tidymodels` que utilice los datos de entrenamiento con las siguientes características:
+
+1.  Una fórmula con variable dependiente `Attrition` y todas las variables predictoras como features.
+
+2.  Elimina aquellas variables que tengan varianza nula o variabilidad casi nula.
+
+3.  Si hubiera algún dato faltante (*missing value*), realiza una imputación utilizando la mediana para todas las variables numéricas (utiliza `all_numeric_predictors()`).
+
+4.  Realiza una agrupación de niveles que no alcancen un mínimo de frecuencia de un 1% en todas los features que sean factores nominales.
+
+5.  Realiza una codificación con dummies de todas las variables nominales, eliminando una de los grupos que se establece como referencia (`one_hot = FALSE`); elimina de nuevo las variables con varianza nula o casi nula tras la creación de dummies.
+
+6.  Realiza una estandarización de todas las variables numéricas.
+
+7.  Elimina las variables altamente correlacionadas (umbral de correlación absoluta > 0.9).
+
+8.  Debido al fuerte desbalance entre los casos "Yes" y "No" en la variable `Attrition`, incorpora `themis::step_smote(Attrition, over_ratio = 0.6`) en la receta para aumentar de forma sintética las observaciones de la clase minoritaria durante el entrenamiento. De este modo se evita que el modelo quede sesgado hacia la clase mayoritaria y se mejora su capacidad para detectar empleados con riesgo de abandonar la empresa.
+
+```{r}
+#| label: receta procesado
+
+# construcción de la receta
+
+```
+
+# Clasificación mediante kNN (3 puntos)
+
+A partir de la receta de preprocesado construida en el paso anterior, se pide:
+
+## Ejercicio 4
+
+1.  Definir un modelo de clasificación KNN utilizando el paquete `tidymodels`, dejando el número de vecinos `k` como hiperparámetro a ajustar.
+
+2.  Construir un procedimiento de validación cruzada **v-fold** con `v=10`, estratificando por la variable respuesta `Attrition`.
+
+3.  Definir una rejilla de valores para `k` (por ejemplo, 10 valores entre 3 y 50) y realizar una búsqueda del mejor valor de `k` usando la validación cruzada anterior.
+
+4.  Usar como métrica principal ROC AUC y seleccionar el valor óptimo de *k* según esta métrica.
+
+5.  Una vez elegido el mejor *k*, entrenar el modelo KNN final con todos los datos de entrenamiento y evaluar sobre el conjunto de test.
+
+    -   Mostrar la matriz de confusión.
+    -   Mostrar la curva ROC.
+    -   Calcular al menos Accuracy, Sensibilidad (recall de la clase "Yes") y Especificidad.
+    -   Comentar los resultados obtenidos brevemente.
+
+```{r}
+#| label: knn
+
+# ESPECIFICACIÓN DEL MODELO KNN
+
+# DEFINICIÓN DEL WORKFLOW
+
+# VALIDACIÓN CRUZADA Y REJILLA DE HIPERPARÁMETROS
+
+# TUNING DE HIPERPARÁMETROS
+
+# RESULTADOS DEL TUNING
+
+# SELECCIONAR MEJOR MODELO
+
+# FINALIZAR WORKFLOW
+
+# AJUSTAR MODELO FINAL
+
+# EVALUACIÓN EN DATOS DE PRUEBA
+
+```
+
+# Clasificación mediante SVM (3 puntos)
+
+A partir de la receta de preprocesado definida en los pasos anteriores, se pide:
+
+## Ejercicio 5
+
+1.  Definir un modelo de clasificación **SVM** utilizando el ecosistema `tidymodels` y emplear un SVM **no lineal polinómico** mediante la función `svm_poly()` del paquete `parsnip`.
+
+2.  Fijar los hiperparámetros del SVM de esta forma: `cost = 1`, `degree = 2`, `scale_factor = 1`.
+
+3.  Crear el flujo de trabajo (`workflow`) que combine la receta de preprocesado y el modelo SVM y ajustar el modelo SVM con los datos de entrenamiento.
+
+4.  Realizar una predicción sobre el conjunto de test y evaluar el rendimiento del modelo SVM con los siguientes indicadores:
+
+    -   Matriz de confusión
+    -   Accuracy
+    -   Sensibilidad (recall de `Attrition = "Yes"`)
+    -   Especificidad
+
+```{r}
+#| label: svm
+
+# ESPECIFICACIÓN DEL MODELO SVM POLINÓMICO
+
+# WORKFLOW
+
+# ENTRENAMIENTO
+
+# PREDICCIONES EN TEST
+
+# MÉTRICAS Y MATRIZ DE CONFUSIÓN
+
+```
+
+5.  Comparar brevemente el rendimiento del SVM con el modelo KNN entrenado en el ejercicio anterior. ¿Cuál de los dos obtiene mejores resultados? Razonar la respuesta.
+
+```{r}
+#| label: comparacion
+
+# comparación de resultados entre KNN y SVM
+
+```
